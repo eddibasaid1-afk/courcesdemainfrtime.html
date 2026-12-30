@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Said Course | Français 2026</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial}
+body{margin:0;min-height:100dvh;color:white;padding:16px;
+background:radial-gradient(circle at 15% 0%,#7c3aed,transparent 45%),
+radial-gradient(circle at 90% 90%,#0891b2,transparent 45%),#070b1a}
+.wrap{max-width:560px;margin:auto}
+.logo{text-align:center;padding:10px}
+.logo .icon{font-size:46px}
+.logo h1{margin:2px;font-size:36px;background:linear-gradient(90deg,#facc15,#fff,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent}
+.logo p{margin:2px;color:#cbd5e1;font-size:17px}
+.badge{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#ffffff1c;border:1px solid #ffffff33;font-size:13px}
+.datebar{display:flex;align-items:center;gap:8px;margin:18px 0 4px}
+.datebar button{width:52px;height:52px;border:0;border-radius:16px;background:#ffffff22;color:white;font-size:24px;cursor:pointer}
+.datebar input{flex:1;height:52px;border:0;border-radius:16px;padding:0 14px;font-size:17px;text-align:center}
+#dayName{text-align:center;color:#facc15;font-weight:bold;margin:8px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0}
+.level{padding:18px 8px;border:0;border-radius:20px;color:white;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:0 12px 25px #0006}
+.level small{display:block;font-size:13px;font-weight:normal;margin-top:4px;opacity:.9}
+.l3{background:linear-gradient(135deg,#f97316,#ef4444)}
+.l4{background:linear-gradient(135deg,#16a34a,#059669)}
+.l5{background:linear-gradient(135deg,#2563eb,#0891b2)}
+.l6{background:linear-gradient(135deg,#9333ea,#db2777)}
+.level.on{outline:4px solid #facc15;transform:scale(1.02)}
+.card{background:rgba(255,255,255,.96);color:#111827;border-radius:24px;padding:20px;margin-top:14px;box-shadow:0 18px 40px #0008}
+.card h2{margin:0 0 10px;font-size:23px;line-height:1.35}
+.card h3{color:#2563eb;margin:16px 0 6px}
+.card p{line-height:1.75;font-size:16px}
+.ex{background:#eff6ff;border-radius:14px;padding:12px;margin:8px 0;line-height:1.85}
+.ar{color:#b45309;font-weight:bold}
+.voice{width:100%;padding:16px;border:0;border-radius:16px;margin-top:14px;
+background:linear-gradient(90deg,#f97316,#db2777);color:white;font-size:19px;font-weight:bold;cursor:pointer}
+.stop{width:100%;padding:12px;border:0;border-radius:14px;margin-top:8px;background:#e5e7eb;font-size:16px;cursor:pointer}
+.choice{display:block;width:100%;padding:14px;margin:9px 0;border:2px solid #e5e7eb;border-radius:14px;background:#f9fafb;font-size:17px;text-align:left;cursor:pointer}
+.choice.ok{background:#16a34a;color:white;border-color:#16a34a}
+.choice.no{background:#dc2626;color:white;border-color:#dc2626}
+#next{width:100%;padding:14px;border:0;border-radius:14px;background:#111827;color:white;font-size:17px;font-weight:bold;margin-top:8px}
+#score{text-align:center;color:#facc15;font-weight:bold;margin:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="logo">
+<div class="icon">💻🇫🇷</div>
+<h1>Said Course</h1>
+<p>تعلّم البرمجة والفرنسية</p>
+<span class="badge">✨ واجدة · الدرس كيتبدل بوحدو كل نهار 🔊</span>
+</div>
+
+<div class="datebar">
+<button onclick="moveDay(-1)">◀</button>
+<input type="date" id="dateInput" onchange="render()">
+<button onclick="moveDay(1)">▶</button>
+</div>
+<div id="dayName"></div>
+
+<div class="levels">
+<button class="level l3 on" onclick="choose(3,this)">3ème année<small>الثالث ابتدائي</small></button>
+<button class="level l4" onclick="choose(4,this)">4ème année<small>الرابع ابتدائي</small></button>
+<button class="level l5" onclick="choose(5,this)">5ème année<small>الخامس ابتدائي</small></button>
+<button class="level l6" onclick="choose(6,this)">6ème année<small>السادس ابتدائي</small></button>
+</div>
+
+<div class="card">
+<h2 id="title"></h2>
+<div id="lesson"></div>
+<button class="voice" onclick="speakLesson()">🔊 Écouter l'explication en français</button>
+<button class="stop" onclick="speechSynthesis.cancel()">⏹️ Arrêter la voix</button>
+</div>
+
+<div class="card">
+<h2>✏️ المراجعة</h2>
+<p id="num"></p>
+<p id="q" style="font-size:19px;font-weight:bold"></p>
+<div id="choices"></div>
+<button id="next" onclick="nextQ()">السؤال الجاي ←</button>
+</div>
+<div id="score"></div>
+</div>
+
+<script>
+/* كل مستوى عندو لائحة دروس، والنهار كيختار الدرس بوحدو */
+const L=(t,h,v,q)=>({t,h,v,q});
+const lessons={
+3:[
+L("🌈 Aimer + Il faut / Il ne faut pas",
+`<div class="ex">j'<b>aime</b> · tu <b>aimes</b> · il <b>aime</b> · nous <b>aimons</b> · vous <b>aimez</b> · ils <b>aiment</b></div>
+<div class="ex"><b>Il faut</b> écouter le maître. <span class="ar">= خاصنا نسمعو</span><br><b>Il ne faut pas</b> crier en classe. <span class="ar">= ما خاصناش نغوتو</span></div>`,
+"Bonjour. Le verbe aimer : j'aime, tu aimes, il aime, nous aimons, vous aimez, ils aiment. Il faut écouter le maître. Il ne faut pas crier en classe. À vous !",
+[["Nous ___ le français.",["aimons","aimez","aiment"],0],["___ écouter le maître.",["Il faut","Il ne faut pas","Je faut"],0],["Tu ___ ton école ?",["aimes","aime","aimons"],0]]),
+L("⚽ Qu'est-ce que tu aimes faire ? + Ne... pas",
+`<div class="ex">J'aime <b>jouer</b> au football. · Elle aime <b>dessiner</b>.</div>
+<div class="ex">Je <b>n'</b>aime <b>pas</b> courir. <span class="ar">الفعل بين ne و pas</span></div>`,
+"Qu'est-ce que tu aimes faire ? J'aime jouer au football. Elle aime dessiner. Je n'aime pas courir. Le verbe est entre ne et pas. À vous !",
+[["J'aime ___ au football.",["jouer","joue","jouons"],0],["Je ___ aime ___ courir.",["n' ... pas","pas ... ne","ne ... ne"],0],["Elle aime ___.",["dessiner","dessine","dessinons"],0]]),
+L("🏠 Ma famille",
+`<div class="ex">le <b>père</b> = الأب · la <b>mère</b> = الأم · le <b>frère</b> = الأخ · la <b>sœur</b> = الأخت</div>
+<div class="ex">J'ai un frère et une sœur. <span class="ar">= عندي خو وخت</span></div>`,
+"Ma famille : le père, la mère, le frère, la sœur, le grand-père, la grand-mère. J'ai un frère et une sœur. À vous !",
+[["شنو هي «الأخت»؟",["la sœur","le frère","la mère"],0],["J'ai ___ frère.",["un","une","des"],0],["شنو هي «الأب»؟",["le père","la mère","le fils"],0]]),
+L("🕐 Quelle heure est-il ?",
+`<div class="ex">Il est <b>huit heures</b>. = 8:00<br>Il est <b>huit heures et demie</b>. = 8:30<br>Il est <b>midi</b>. = 12:00</div>`,
+"Quelle heure est-il ? Il est huit heures. Il est huit heures et demie. Il est midi. À vous !",
+[["8:30 بالفرنسية؟",["huit heures et demie","huit heures","midi"],0],["Il est ___ . (12:00)",["midi","minuit","huit heures"],0],["شنو كنقولو للسؤال على الوقت؟",["Quelle heure est-il ?","Quel âge as-tu ?","Où habites-tu ?"],0]]),
+L("🍎 Les aliments - J'aime / Je n'aime pas",
+`<div class="ex">le <b>pain</b> 🍞 · le <b>lait</b> 🥛 · la <b>pomme</b> 🍎 · le <b>fromage</b> 🧀</div>
+<div class="ex">J'aime les pommes, je n'aime pas le lait.</div>`,
+"Les aliments : le pain, le lait, la pomme, le fromage. J'aime les pommes. Je n'aime pas le lait. À vous !",
+[["شنو هي «التفاحة»؟",["la pomme","le pain","le lait"],0],["J'aime ___ fromage.",["le","la","les"],0],["شنو هي «الحليب»؟",["le lait","le pain","la pomme"],0]]),
+L("🌦️ Quel temps fait-il ?",
+`<div class="ex">Il fait <b>beau</b> ☀️ · Il fait <b>froid</b> 🥶 · Il <b>pleut</b> 🌧️ · Il fait <b>chaud</b> 🔥</div>`,
+"Quel temps fait-il ? Il fait beau. Il fait froid. Il pleut. Il fait chaud. À vous !",
+[["🌧️ شنو كنقولو؟",["Il pleut","Il fait beau","Il fait chaud"],0],["Il fait ___ en hiver.",["froid","chaud","beau"],0],["☀️ شنو كنقولو؟",["Il fait beau","Il pleut","Il fait froid"],0]]),
+L("🎒 Dans ma classe",
+`<div class="ex">un <b>livre</b> 📖 · un <b>stylo</b> 🖊️ · un <b>cahier</b> 📓 · une <b>règle</b> 📏</div>
+<div class="ex">Dans mon cartable, il y a un livre et un stylo.</div>`,
+"Dans ma classe : un livre, un stylo, un cahier, une règle. Dans mon cartable, il y a un livre et un stylo. À vous !",
+[["شنو هي «الدفتر»؟",["un cahier","un livre","un stylo"],0],["Il y a ___ règle.",["une","un","des"],0],["شنو هي «الكتاب»؟",["un livre","un cahier","une règle"],0]])
+],
+4:[
+L("📖 Présent des verbes en -ER + Décrire",
+`<div class="ex">je parl<b>e</b> · tu parl<b>es</b> · il parl<b>e</b> · nous parl<b>ons</b> · vous parl<b>ez</b> · ils parl<b>ent</b></div>
+<div class="ex">Elle est <b>grande</b> et <b>gentille</b>.</div>`,
+"Le présent des verbes en E R : je parle, tu parles, il parle, nous parlons, vous parlez, ils parlent. Elle est grande et gentille. À vous !",
+[["Nous ___ français.",["parlons","parlez","parlent"],0],["Elle est ___.",["gentille","gentil","gentils"],0],["Ils ___ dans la cour.",["jouent","joue","jouons"],0]]),
+L("🚶 Futur proche : Aller + infinitif",
+`<div class="ex">Je <b>vais partir</b>. · Nous <b>allons jouer</b>. · Ils <b>vont arriver</b>.</div>`,
+"Le futur proche : aller au présent plus l'infinitif. Je vais partir. Nous allons jouer. Ils vont arriver. À vous !",
+[["Demain, je ___ partir.",["vais","vas","allons"],0],["Nous ___ jouer.",["allons","allez","vont"],0],["Ils vont ___.",["arriver","arrivent","arrivons"],0]]),
+L("🐴 Le pluriel des noms",
+`<div class="ex">un cheval → des <b>chevaux</b> · un journal → des <b>journaux</b><br>un jeu → des <b>jeux</b> · un livre → des <b>livres</b></div>`,
+"Le pluriel : un cheval, des chevaux. Un journal, des journaux. Un jeu, des jeux. À vous !",
+[["Pluriel de « cheval » :",["chevaux","chevals","chevales"],0],["Pluriel de « jeu » :",["jeux","jeus","jeues"],0],["Pluriel de « journal » :",["journaux","journals","journales"],0]]),
+L("📍 Les prépositions : sur, sous, dans, devant",
+`<div class="ex">Le livre est <b>sur</b> la table. · Le chat est <b>sous</b> la chaise.<br>Le stylo est <b>dans</b> le cartable.</div>`,
+"Les prépositions : sur, sous, dans, devant, derrière. Le livre est sur la table. Le chat est sous la chaise. À vous !",
+[["Le livre est ___ la table. (فوق)",["sur","sous","dans"],0],["Le chat est ___ la chaise. (تحت)",["sous","sur","devant"],0],["Le stylo est ___ le cartable. (داخل)",["dans","sur","sous"],0]]),
+L("❓ Poser des questions",
+`<div class="ex"><b>Où</b> habites-tu ? · <b>Quand</b> pars-tu ? · <b>Pourquoi</b> pleures-tu ?<br><b>Comment</b> vas-tu ? · <b>Qui</b> est-ce ?</div>`,
+"Poser des questions : où habites-tu ? Quand pars-tu ? Pourquoi pleures-tu ? Comment vas-tu ? À vous !",
+[["___ habites-tu ? (فين)",["Où","Quand","Qui"],0],["___ pleures-tu ? (علاش)",["Pourquoi","Où","Comment"],0],["___ vas-tu ? (كيفاش)",["Comment","Qui","Quand"],0]]),
+L("🔢 Les nombres jusqu'à 100",
+`<div class="ex">10 dix · 20 vingt · 30 trente · 40 quarante · 50 cinquante<br>60 soixante · 70 soixante-dix · 80 quatre-vingts · 100 cent</div>`,
+"Les nombres : dix, vingt, trente, quarante, cinquante, soixante, soixante-dix, quatre-vingts, cent. À vous !",
+[["80 بالفرنسية؟",["quatre-vingts","huitante","soixante"],0],["50 بالفرنسية؟",["cinquante","cinqante","quinze"],0],["100 بالفرنسية؟",["cent","mille","dix"],0]]),
+L("🏃 Les verbes du quotidien",
+`<div class="ex">je me <b>lève</b> · je me <b>lave</b> · je <b>mange</b> · je <b>pars</b> à l'école</div>`,
+"Ma journée : je me lève, je me lave, je mange, je pars à l'école. À vous !",
+[["Le matin, je me ___.",["lève","lèves","levons"],0],["Nous nous ___ les mains.",["lavons","lavez","lavent"],0],["Je ___ à l'école à 8h.",["pars","part","partons"],0]])
+],
+5:[
+L("⏪ Le passé composé",
+`<div class="ex"><b>avoir/être</b> + participe passé : J'<b>ai mangé</b> · Elle <b>est allée</b></div>
+<div class="ex">manger→mang<b>é</b> · finir→fin<b>i</b> · prendre→pr<b>is</b> · faire→fa<b>it</b></div>`,
+"Le passé composé : avoir ou être, plus le participe passé. J'ai mangé. Elle est allée. Prendre devient pris, faire devient fait. À vous !",
+[["Hier, j'___ mangé.",["ai","suis","est"],0],["Elle ___ allée à l'école.",["est","a","ai"],0],["Participe passé de « prendre » :",["pris","prendu","prené"],0]]),
+L("🔮 Le futur simple",
+`<div class="ex">je manger<b>ai</b> · tu manger<b>as</b> · nous manger<b>ons</b> · ils manger<b>ont</b></div>
+<div class="ex">être→je <b>serai</b> · avoir→j'<b>aurai</b> · aller→j'<b>irai</b></div>`,
+"Le futur simple : je mangerai, tu mangeras, nous mangerons, ils mangeront. Être, je serai. Avoir, j'aurai. Aller, j'irai. À vous !",
+[["Demain, je ___ (manger).",["mangerai","mangeais","mange"],0],["Futur de « être » : je ___.",["serai","étai","suis"],0],["Tu ___ (aller) à Agadir.",["iras","alleras","vas"],0]]),
+L("💡 La cause : parce que, car, grâce à",
+`<div class="ex">Je reste à la maison <b>parce que</b> je suis malade.</div>
+<div class="ex"><b>Grâce à</b> ton aide, j'ai réussi. <span class="ar">بفضل</span></div>`,
+"La cause : je reste à la maison parce que je suis malade. Grâce à ton aide, j'ai réussi. À vous !",
+[["Je suis fatigué ___ je n'ai pas dormi.",["parce que","mais","donc"],0],["___ ton aide, j'ai réussi.",["Grâce à","À cause de","Mais"],0],["Il pleut, ___ je prends mon parapluie.",["donc","parce que","mais"],0]]),
+L("⚖️ Le comparatif : plus... que",
+`<div class="ex">Sara est <b>plus grande que</b> Lina.<br>Omar est <b>moins rapide que</b> Yassine.<br>Ils sont <b>aussi grands que</b> nous.</div>`,
+"Le comparatif : Sara est plus grande que Lina. Omar est moins rapide que Yassine. À vous !",
+[["Sara est plus grande ___ Lina.",["que","de","à"],0],["Il est ___ rapide que moi. (أقل)",["moins","plus","aussi"],0],["Bon → comparatif :",["meilleur","plus bon","bonner"],0]]),
+L("🧭 Les adverbes de manière",
+`<div class="ex">lent → <b>lentement</b> · rapide → <b>rapidement</b> · heureux → <b>heureusement</b></div>`,
+"Les adverbes : lentement, rapidement, heureusement, doucement. Il marche lentement. À vous !",
+[["Lent → adverbe :",["lentement","lentment","lente"],0],["Il court ___.",["rapidement","rapide","rapidité"],0],["Heureux → adverbe :",["heureusement","heureuxment","heureuse"],0]]),
+L("🗣️ Le discours direct",
+`<div class="ex">Sara dit : « <b>Je viens demain.</b> »</div>
+<div class="ex">On utilise les <b>deux points</b> et les <b>guillemets</b> « ».</div>`,
+"Le discours direct : Sara dit, deux points, guillemets, je viens demain. À vous !",
+[["Sara dit ___ « Je viens. »",[":",".","?"],0],["Les paroles sont entre ___.",["guillemets","parenthèses","virgules"],0],["« Viens ici ! » dit maman. C'est un ordre ou une question ?",["un ordre","une question","un récit"],0]]),
+L("🌍 Le présent des verbes en -IR",
+`<div class="ex">finir : je fin<b>is</b> · tu fin<b>is</b> · il fin<b>it</b> · nous fin<b>issons</b> · vous fin<b>issez</b> · ils fin<b>issent</b></div>`,
+"Les verbes en I R : je finis, tu finis, il finit, nous finissons, vous finissez, ils finissent. À vous !",
+[["Nous ___ le travail.",["finissons","finissez","finissent"],0],["Ils ___ leurs devoirs.",["finissent","finit","finissons"],0],["Tu ___ ton exercice ?",["finis","finit","finissez"],0]])
+],
+6:[
+L("🏆 Imparfait ou Passé composé ?",
+`<div class="ex">Quand j'<b>étais</b> petit, je <b>jouais</b> dehors. <span class="ar">عادة</span><br>Hier, j'<b>ai joué</b> avec Omar. <span class="ar">حدث سالا</span></div>`,
+"L'imparfait pour une habitude : quand j'étais petit, je jouais dehors. Le passé composé pour une action terminée : hier, j'ai joué avec Omar. À vous !",
+[["Quand j'étais petit, je ___ dehors.",["jouais","ai joué","jouerai"],0],["Hier, nous ___ un film.",["avons regardé","regardions","regarderons"],0],["Soudain, le téléphone ___.",["a sonné","sonnait","sonnera"],0]]),
+L("🎯 Les pronoms COD : le, la, les",
+`<div class="ex">Je vois Sara → Je <b>la</b> vois. · Je lis le livre → Je <b>le</b> lis.<br>Je mange les pommes → Je <b>les</b> mange.</div>`,
+"Les pronoms C O D : je vois Sara, je la vois. Je lis le livre, je le lis. Je mange les pommes, je les mange. À vous !",
+[["« Tu vois Sara ? » Je ___ vois.",["la","le","les"],0],["« Tu lis le livre ? » Je ___ lis.",["le","la","les"],0],["Je mange les pommes → Je ___ mange.",["les","la","le"],0]]),
+L("📩 Les pronoms COI : lui, leur",
+`<div class="ex">Je parle <b>à Sara</b> → Je <b>lui</b> parle.<br>Je téléphone <b>à mes parents</b> → Je <b>leur</b> téléphone.</div>`,
+"Les pronoms C O I : je parle à Sara, je lui parle. Je téléphone à mes parents, je leur téléphone. À vous !",
+[["Je parle à Sara → Je ___ parle.",["lui","la","le"],0],["Je téléphone à mes parents → Je ___ téléphone.",["leur","les","lui"],0],["Il donne le livre à Omar → Il ___ donne le livre.",["lui","le","la"],0]]),
+L("🔗 La phrase complexe : qui, que, où",
+`<div class="ex">Le garçon <b>qui</b> court est mon frère.<br>Le livre <b>que</b> je lis est intéressant.<br>La ville <b>où</b> j'habite est Fès.</div>`,
+"Qui, que, où. Le garçon qui court est mon frère. Le livre que je lis est intéressant. La ville où j'habite est Fès. À vous !",
+[["Le garçon ___ court est mon frère.",["qui","que","où"],0],["Le livre ___ je lis est beau.",["que","qui","où"],0],["La ville ___ j'habite est Fès.",["où","qui","que"],0]]),
+L("🚫 La négation : ne... jamais, ne... rien, ne... plus",
+`<div class="ex">Je ne mange <b>jamais</b> de viande. · Il ne dit <b>rien</b>.<br>Elle ne joue <b>plus</b> ici.</div>`,
+"La négation : je ne mange jamais de viande. Il ne dit rien. Elle ne joue plus ici. À vous !",
+[["Je ne mange ___ de viande. (أبداً)",["jamais","rien","plus"],0],["Il ne dit ___. (والو)",["rien","jamais","plus"],0],["Elle ne joue ___ ici. (ما بقاش)",["plus","rien","jamais"],0]]),
+L("✍️ L'accord du participe passé avec être",
+`<div class="ex">Elle est all<b>ée</b>. · Elles sont all<b>ées</b>.<br>Ils sont parti<b>s</b>. · Il est parti.</div>`,
+"Avec être, le participe passé s'accorde : elle est allée, elles sont allées, ils sont partis. À vous !",
+[["Elle est ___.",["allée","allé","allés"],0],["Elles sont ___.",["parties","parti","partie"],0],["Ils sont ___.",["arrivés","arrivé","arrivée"],0]]),
+L("📝 Production écrite : raconter un souvenir",
+`<div class="ex"><b>D'abord</b>... <b>Ensuite</b>... <b>Puis</b>... <b>Enfin</b>...</div>
+<div class="ex">D'abord, nous sommes partis tôt. Ensuite, nous avons visité la médina. Enfin, nous sommes rentrés fatigués mais contents.</div>`,
+"Pour raconter un souvenir : d'abord, ensuite, puis, enfin. D'abord, nous sommes partis tôt. Ensuite, nous avons visité la médina. Enfin, nous sommes rentrés contents. À vous !",
+[["شنو كتجي في الأول؟",["D'abord","Enfin","Ensuite"],0],["شنو كتجي في الأخير؟",["Enfin","D'abord","Puis"],0],["___ , nous avons visité la médina.",["Ensuite","Enfin","D'abord"],0]])
+]
+};
+
+let level=3,qi=0,score=0,answered=false,current=null;
+const input=document.getElementById("dateInput");
+input.value=new Date().toISOString().slice(0,10);
+
+function moveDay(n){
+ const d=new Date(input.value+"T12:00:00");
+ d.setDate(d.getDate()+n);
+ input.value=d.toISOString().slice(0,10);
+ render();
+}
+function speak(text){
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="fr-FR";u.rate=.85;
+ const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith("fr"));
+ if(v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+function speakLesson(){speak(current.v);}
+function choose(l,btn){
+ level=l;
+ document.querySelectorAll(".level").forEach(b=>b.classList.remove("on"));
+ btn.classList.add("on");
+ render();
+}
+function render(){
+ speechSynthesis.cancel();
+ const d=new Date(input.value+"T12:00:00");
+ const start=new Date("2026-12-30T12:00:00");
+ let diff=Math.round((d-start)/86400000);
+ const list=lessons[level];
+ const idx=((diff%list.length)+list.length)%list.length;
+ current=list[idx];
+ qi=0;score=0;
+ const days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+ document.getElementById("dayName").textContent=
+   "📅 "+days[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+
+   (d.getDay()===0?" · عطلة، هادي مراجعة":"");
+ document.getElementById("title").textContent=current.t;
+ document.getElementById("lesson").innerHTML=current.h;
+ showQ();
+}
+function showQ(){
+ answered=false;
+ const quiz=current.q;
+ if(qi>=quiz.length){
+   document.getElementById("num").textContent="🎉 ساليتي المراجعة!";
+   document.getElementById("q").textContent="النتيجة: "+score+" / "+quiz.length;
+   document.getElementById("choices").innerHTML="";
+   speak("Bravo ! Ton score est de "+score+" sur "+quiz.length+".");
+   return;
+ }
+ const item=quiz[qi];
+ document.getElementById("num").textContent="السؤال "+(qi+1)+" / "+quiz.length;
+ document.getElementById("q").textContent=item[0];
+ document.getElementById("score").textContent="⭐ النقاط: "+score;
+ const box=document.getElementById("choices");box.innerHTML="";
+ item[1].map((t,k)=>({t,ok:k===item[2]})).sort(()=>Math.random()-.5).forEach(o=>{
+   const b=document.createElement("button");
+   b.className="choice";b.textContent=o.t;
+   b.onclick=()=>{
+     if(answered)return;answered=true;
+     if(o.ok){b.classList.add("ok");score++;speak("Très bien ! Bonne réponse !");}
+     else{b.classList.add("no");
+       [...box.children].forEach(x=>{if(x.textContent===item[1][item[2]])x.classList.add("ok");});
+       speak("Ce n'est pas ça. La bonne réponse est : "+item[1][item[2]]);}
+     document.getElementById("score").textContent="⭐ النقاط: "+score;
+   };
+   box.appendChild(b);
+ });
+}
+function nextQ(){if(qi<current.q.length){qi++;showQ();}}
+render();
+</script>
+</body>
+</html>
